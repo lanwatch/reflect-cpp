@@ -9,7 +9,8 @@ flags = ["/nologo", f"/std:{std}", "/EHsc", "/Zc:preprocessor", "/Zc:__cplusplus
 rows = []
 for kind, F, D in itertools.product(kinds, sizes, depths):
     src = f"case_{kind}_{F}_{D}.cpp"
-    open(src, "w").write(subprocess.check_output([sys.executable, "repro/gen.py", str(F), str(D), kind], text=True))
+    gen = ["repro/gen_mimic.py", str(F)] if kind == "mimic" else ["repro/gen.py", str(F), str(D), kind]
+    open(src, "w").write(subprocess.check_output([sys.executable, *gen], text=True))
     t0 = time.time()
     r = subprocess.run(["cl", *flags, src], capture_output=True, text=True)
     elapsed = time.time() - t0

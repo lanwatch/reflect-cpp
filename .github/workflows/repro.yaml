@@ -7,12 +7,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        std: ["c++latest"]
-        kind: [walk, json]
-        size: [96, 128, 192]
-        depth: [10, 20]
+        std: ["c++20", "c++latest"]
+        kind: [mimic]
+        size: [0, 8, 24]
+        depth: [1]
         patched: [false, true]
-    name: "14.50 ${{ matrix.kind }} F=${{ matrix.size }} D=${{ matrix.depth }} patched=${{ matrix.patched }}"
+    name: "14.50 ${{ matrix.kind }} extra=${{ matrix.size }} /std:${{ matrix.std }} patched=${{ matrix.patched }}"
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
