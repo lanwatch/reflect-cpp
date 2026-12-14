@@ -8,11 +8,11 @@ jobs:
       fail-fast: false
       matrix:
         std: ["c++20", "c++latest"]
-        kind: [mimic]
-        size: [0, 8, 24]
-        depth: [1]
+        kind: [editor-both]
+        size: [0]
+        depth: [1, 2, 3]
         patched: [false, true]
-    name: "14.50 ${{ matrix.kind }} extra=${{ matrix.size }} /std:${{ matrix.std }} patched=${{ matrix.patched }}"
+    name: "14.50 ${{ matrix.kind }} depth=${{ matrix.depth }} /std:${{ matrix.std }} patched=${{ matrix.patched }}"
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,8 +37,14 @@ jobs:
           toolset: "14.50"
       - name: Compiler version
         run: cl
-      - name: Apply the calculate_positions patch
+      - name: Use the reflect-cpp 0.25.0 headers (the version the project builds)
+        run: |
+          git fetch --depth 1 https://github.com/munich-data-engineering/reflect-cpp.git tag v0.25.0
+          git checkout FETCH_HEAD -- include
+      - name: Apply both patches
         if: matrix.patched
-        run: git apply repro/0001.patch
+        run: |
+          git apply repro/0001.patch
+          git apply repro/0002.patch
       - name: Compile the cases
         run: python repro/run.py ${{ matrix.std }} "toolset 14.50 patched=${{ matrix.patched }}" ${{ matrix.kind }} ${{ matrix.size }} ${{ matrix.depth }}
