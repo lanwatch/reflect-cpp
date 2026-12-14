@@ -7,9 +7,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        std: ["c++20", "c++latest"]
+        std: ["c++latest"]
+        kind: [walk, json]
+        size: [96, 128, 192]
+        depth: [10, 20]
         patched: [false, true]
-    name: "toolset 14.50 /std:${{ matrix.std }} patched=${{ matrix.patched }}"
+    name: "14.50 ${{ matrix.kind }} F=${{ matrix.size }} D=${{ matrix.depth }} patched=${{ matrix.patched }}"
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,4 +41,4 @@ jobs:
         if: matrix.patched
         run: git apply repro/0001.patch
       - name: Compile the cases
-        run: python repro/run.py ${{ matrix.std }} "toolset 14.50 patched=${{ matrix.patched }}"
+        run: python repro/run.py ${{ matrix.std }} "toolset 14.50 patched=${{ matrix.patched }}" ${{ matrix.kind }} ${{ matrix.size }} ${{ matrix.depth }}
