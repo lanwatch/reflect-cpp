@@ -1,0 +1,24 @@
+name: msvc-repro
+
+on: [ push ]
+
+jobs:
+  compile:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-2022]
+        std: ["c++20", "c++latest"]
+        patched: [false, true]
+    name: "${{ matrix.os }} /std:${{ matrix.std }} patched=${{ matrix.patched }}"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Apply the calculate_positions patch
+        if: matrix.patched
+        run: git apply repro/0001.patch
+      - name: Compiler version
+        run: cl
+      - name: Compile the cases
+        run: python repro/run.py ${{ matrix.std }} "${{ matrix.os }} patched=${{ matrix.patched }}"

@@ -1,0 +1,59 @@
+diff --git a/include/rfl/internal/tuple/calculate_positions.hpp b/include/rfl/internal/tuple/calculate_positions.hpp
+index 416d345..fe00ab7 100644
+--- a/include/rfl/internal/tuple/calculate_positions.hpp
++++ b/include/rfl/internal/tuple/calculate_positions.hpp
+@@ -2,35 +2,30 @@
+ #define RFL_INTERNAL_TUPLE_CALCULATE_POSITIONS_HPP_
+ 
+ #include <array>
++#include <cstddef>
+ 
+ namespace rfl::internal::tuple {
+ 
+-template <class T>
+-struct PositionWrapper {};
+-
+-template <unsigned long _last, unsigned long... _is>
+-struct Positions {
+-  static consteval auto to_array() {
+-    return std::array<unsigned long, sizeof...(_is) + 1>({_is..., _last});
+-  }
+-};
+-
+-template <class T, unsigned long _last, unsigned long... _is>
+-consteval auto operator+(const Positions<_last, _is...>&,
+-                         const PositionWrapper<T>&) {
+-  if constexpr (_last % alignof(T) == 0) {
+-    constexpr auto last_new = _last + sizeof(T);
+-    return Positions<last_new, _is..., _last>{};
+-  } else {
+-    constexpr auto last_corrected = _last + alignof(T) - (_last % alignof(T));
+-    constexpr auto last_new = last_corrected + sizeof(T);
+-    return Positions<last_new, _is..., last_corrected>{};
+-  }
+-}
+-
++/// The byte offset of each of Types in a tuple laid out in order, followed by
++/// the end of the last one. A single loop rather than a fold over nested
++/// instantiations, so the instantiation depth does not grow with the number of
++/// types (MSVC C1202 on large structs reflected inside other templates).
+ template <class... Types>
+ consteval auto calculate_positions() {
+-  return (Positions<0>{} + ... + PositionWrapper<Types>{}).to_array();
++  constexpr std::array<unsigned long, sizeof...(Types)> sizes{sizeof(Types)...};
++  constexpr std::array<unsigned long, sizeof...(Types)> aligns{
++      alignof(Types)...};
++  std::array<unsigned long, sizeof...(Types) + 1> positions{};
++  unsigned long last = 0;
++  for (std::size_t i = 0; i < sizeof...(Types); ++i) {
++    if (last % aligns[i] != 0) {
++      last += aligns[i] - last % aligns[i];
++    }
++    positions[i] = last;
++    last += sizes[i];
++  }
++  positions[sizeof...(Types)] = last;
++  return positions;
+ }
+ 
+ }  // namespace rfl::internal::tuple
