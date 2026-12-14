@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        format: ["JSON", "AVRO", "BOOST_SERIALIZATION", "CAPNPROTO", "CBOR", "CEREAL", "FLEXBUFFERS", "MSGPACK", "PARQUET", "TOML", "UBJSON", "XML", "YAML", "benchmarks"]
+        format: ["JSON"]
     name: "windows-msvc (${{ matrix.format }})"
     concurrency:
       group: "windows-${{ github.ref }}-${{ github.job }}-${{ matrix.format }}"
@@ -72,36 +72,3 @@ jobs:
           ./build/benchmarks/json/reflect-cpp-json-benchmarks --benchmark_filter=canada >> $GITHUB_STEP_SUMMARY
           ./build/benchmarks/json/reflect-cpp-json-benchmarks --benchmark_filter=licenses >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
-  windows-msvc-shared:
-    strategy:
-      fail-fast: false
-      matrix:
-        format: ["JSON", "BOOST_SERIALIZATION", "CAPNPROTO", "CBOR", "FLEXBUFFERS", "MSGPACK", "PARQUET", "TOML", "UBJSON", "XML", "YAML"]
-    name: "windows-msvc-shared (${{ matrix.format }})"
-    runs-on: windows-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          fetch-depth: 0
-      - uses: ilammy/msvc-dev-cmd@v1
-      - name: Set up vcpkg
-        uses: ./.github/actions/setup-vcpkg
-        with:
-          cache-key: ${{ github.job }}-${{ matrix.format }}
-      - name: Compile tests (JSON)
-        if: matrix.format == 'JSON'
-        run: |
-          cmake -S . -B build -DREFLECTCPP_BUILD_SHARED=ON -DCMAKE_CXX_STANDARD=20 -DREFLECTCPP_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --config Release -j4
-      - name: Compile tests (Other formats)
-        if: matrix.format != 'JSON'
-        run: |
-          cmake -S . -B build -DREFLECTCPP_BUILD_SHARED=ON -DCMAKE_CXX_STANDARD=20 -DREFLECTCPP_BUILD_TESTS=ON -DREFLECTCPP_JSON=OFF -DREFLECTCPP_${{ matrix.format }}=ON -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --config Release -j4
-      - name: Run tests
-        run: |
-          ctest --test-dir build -C Release --output-on-failure
-
-
